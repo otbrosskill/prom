@@ -838,7 +838,7 @@ void Backend::open(int row)
 
     // Ask the desktop which application owns this file type and launch it
     // directly. When nothing is registered, offer the picker instead of
-    // leaving the double click without any visible result.
+    // leaving the click without any visible result.
     const QMimeType mime = QMimeDatabase().mimeTypeForFile(entry.path,
                                                            QMimeDatabase::MatchExtension);
     const QString desktopFile = desktopFileForId(defaultDesktopId(mime.name()));

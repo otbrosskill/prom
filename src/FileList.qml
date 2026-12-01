@@ -131,6 +131,17 @@ Item {
         return value < 10 ? "00" + value : value < 100 ? "0" + value : "" + value
     }
 
+    // A single click opens. The second click of a double click lands in the
+    // folder that just opened, so ignore it for a moment.
+    property double lastOpenAt: 0
+    function openItem(index) {
+        const now = Date.now()
+        if (now - lastOpenAt < 400)
+            return
+        lastOpenAt = now
+        backend.open(index)
+    }
+
     Component.onCompleted: {
         lastCurrent = backend.currentRow
         revealCurrent()
@@ -266,9 +277,10 @@ Item {
             visible: !root.gridMode
             model: backend
             clip: true
-            // Dragging inside the list is rubber-band selection, not flicking;
-            // the wheel and the scrollbar still move the view.
-            interactive: false
+            // Rows and the empty background handle presses themselves, so the
+            // list can stay interactive for the wheel without flicking on a
+            // rubber-band drag.
+            interactive: true
             boundsBehavior: Flickable.StopAtBounds
 
             ScrollBar.vertical: ScrollBar {
@@ -540,7 +552,8 @@ Item {
                     onPressed: (mouse) => {
                         if (mouse.button !== Qt.LeftButton)
                             return
-                        if (!row.selected)
+                        const selectModifiers = Qt.ControlModifier | Qt.ShiftModifier
+                        if ((mouse.modifiers & selectModifiers) === 0 && !row.selected)
                             backend.select(row.index)
                         row.dragPaths = backend.selectedUrls()
                     }
@@ -555,12 +568,11 @@ Item {
                         }
                         const toggle = (mouse.modifiers & Qt.ControlModifier) !== 0
                         const range = (mouse.modifiers & Qt.ShiftModifier) !== 0
-                        backend.select(row.index, toggle, range)
-                    }
-
-                    onDoubleClicked: (mouse) => {
-                        if (mouse.button === Qt.LeftButton)
-                            backend.open(row.index)
+                        if (toggle || range) {
+                            backend.select(row.index, toggle, range)
+                            return
+                        }
+                        root.openItem(row.index)
                     }
                 }
 
@@ -605,7 +617,7 @@ Item {
             visible: root.gridMode
             model: backend
             clip: true
-            interactive: false
+            interactive: true
             boundsBehavior: Flickable.StopAtBounds
             cellWidth: root.tileWidth
             cellHeight: root.tileHeight
@@ -855,7 +867,8 @@ Item {
                     onPressed: (mouse) => {
                         if (mouse.button !== Qt.LeftButton)
                             return
-                        if (!tile.selected)
+                        const selectModifiers = Qt.ControlModifier | Qt.ShiftModifier
+                        if ((mouse.modifiers & selectModifiers) === 0 && !tile.selected)
                             backend.select(tile.index)
                         tile.dragPaths = backend.selectedUrls()
                     }
@@ -870,12 +883,11 @@ Item {
                         }
                         const toggle = (mouse.modifiers & Qt.ControlModifier) !== 0
                         const range = (mouse.modifiers & Qt.ShiftModifier) !== 0
-                        backend.select(tile.index, toggle, range)
-                    }
-
-                    onDoubleClicked: (mouse) => {
-                        if (mouse.button === Qt.LeftButton)
-                            backend.open(tile.index)
+                        if (toggle || range) {
+                            backend.select(tile.index, toggle, range)
+                            return
+                        }
+                        root.openItem(tile.index)
                     }
                 }
 

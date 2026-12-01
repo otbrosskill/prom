@@ -41,7 +41,7 @@ Popup {
         { keys: "Q", label: qsTr("Quit") }
     ]
     property var mouseActions: [
-        { keys: qsTr("Double-click"), label: qsTr("Open") },
+        { keys: qsTr("Click"), label: qsTr("Open") },
         { keys: qsTr("Ctrl / Shift"), label: qsTr("Multi-select") },
         { keys: qsTr("Drag empty space"), label: qsTr("Select") },
         { keys: qsTr("Right-click"), label: qsTr("Menu") },
