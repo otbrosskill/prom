@@ -16,9 +16,8 @@ END='# <<< prom repository'
 REMOVE=0
 
 usage() {
-    echo "Usage: sudo sh $0 [--remove]"
-    echo
-    echo "  --remove  remove the [prom] repository from pacman.conf"
+    echo "Install: curl -fsSL <prom-repo-install.sh> | sudo sh"
+    echo "Remove:  curl -fsSL <prom-repo-install.sh> | sudo sh -s -- --remove"
 }
 
 for argument in "$@"; do
