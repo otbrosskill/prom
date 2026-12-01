@@ -23,6 +23,7 @@ for item in bin src tests pkgbuild prom.pro README.md CHANGELOG.md LICENSE \
 done
 
 # Keep the release tree to sources only.
+rm -rf "$DIST/$NAME/tests/build"
 rm -rf "$DIST/$NAME/pkgbuild/pkg" "$DIST/$NAME/pkgbuild/src"
 rm -f "$DIST/$NAME"/pkgbuild/*.pkg.tar.*
 
