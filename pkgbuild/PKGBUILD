@@ -4,6 +4,7 @@ pkgrel=1
 pkgdesc='Fast, keyboard-first pixel file manager'
 arch=('x86_64' 'aarch64')
 license=('MIT')
+url='https://github.com/otbrosskill/prom'
 depends=('qt6-base' 'qt6-declarative' 'qt6-wayland' 'xdg-utils' 'glib2'
          'udisks2' 'util-linux' 'desktop-file-utils' 'libarchive')
 optdepends=('python: adds prom to the Omarchy menu'
