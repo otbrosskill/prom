@@ -102,7 +102,7 @@
 | `?` | Все горячие клавиши |
 | `Q` | Выход |
 
-Мышь: двойной клик открывает, `Ctrl` и `Shift` добавляют к выделению, протяжка
+Мышь: клик открывает, `Ctrl` и `Shift` добавляют к выделению, протяжка
 по пустому месту обводит рамкой, правый клик открывает меню, боковые кнопки
 ведут назад и вперёд по истории. Клик по «Корзине» открывает её меню с
 очисткой. Все действия из меню доступны и с клавиатуры.
@@ -223,28 +223,28 @@ bin/dist
 
 Появятся файлы:
 
-- `dist/prom-0.4.1-installer.sh` — один файл со встроенным архивом;
+- `dist/prom-0.4.2-installer.sh` — один файл со встроенным архивом;
 - `dist/prom-repo-install.sh` — установщик pacman-репозитория;
-- `dist/prom-0.4.1.tar.gz` — исходники, `install.sh` и `PKGBUILD`;
-- `dist/prom-0.4.1-1-x86_64.pkg.tar.zst` — готовый пакет для Arch x86_64,
+- `dist/prom-0.4.2.tar.gz` — исходники, `install.sh` и `PKGBUILD`;
+- `dist/prom-0.4.2-1-x86_64.pkg.tar.zst` — готовый пакет для Arch x86_64,
   если он уже собран.
 
 Самый простой путь — скопировать установщик (`scp`, флешка, локальная сеть) и
 запустить его от своего пользователя:
 
 ```sh
-sh prom-0.4.1-installer.sh
+sh prom-0.4.2-installer.sh
 ```
 
 Он распакуется во временную папку, соберёт prom и поставит его. На Arch и
 Omarchy используется `makepkg`, на остальных системах — `/usr/local`.
 Аргументы `install.sh` можно передавать дальше, например
-`sh prom-0.4.1-installer.sh --no-register`.
+`sh prom-0.4.2-installer.sh --no-register`.
 
 На Arch x86_64 можно обойтись готовым пакетом, без сборки:
 
 ```sh
-sudo pacman -U prom-0.4.1-1-x86_64.pkg.tar.zst
+sudo pacman -U prom-0.4.2-1-x86_64.pkg.tar.zst
 prom-register --default
 ```
 
@@ -258,7 +258,7 @@ prom-register --default
 ```sh
 git init
 git add .
-git commit -m "prom 0.4.1"
+git commit -m "prom 0.4.2"
 git branch -M main
 git remote add origin git@github.com:otbrosskill/prom.git
 git push -u origin main
@@ -269,18 +269,18 @@ git push -u origin main
 
 ```sh
 bin/release            # тесты, пакет, dist/, SHA256SUMS и RELEASE_NOTES.md
-bin/release --publish  # плюс тег v0.4.1 и push
+bin/release --publish  # плюс тег v0.4.2 и push
 ```
 
 `bin/release` собирает установщик, архив исходников, готовый пакет, контрольные
-суммы и текст релиза в `dist/`. После push тега `v0.4.1` срабатывает
+суммы и текст релиза в `dist/`. После push тега `v0.4.2` срабатывает
 `.github/workflows/release.yml`: GitHub Actions в контейнере Arch собирает всё
 заново и публикует релиз. Тег должен указывать на запушенный коммит.
 
 Установка с GitHub Releases:
 
 ```sh
-VERSION=0.4.1
+VERSION=0.4.2
 BASE=https://github.com/otbrosskill/prom/releases/download/v$VERSION
 curl -fsSLO "$BASE/prom-$VERSION-installer.sh"
 curl -fsSLO "$BASE/SHA256SUMS"
