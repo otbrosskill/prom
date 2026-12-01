@@ -1,6 +1,6 @@
 # Maintainer: otbrosskill <194761124+otbrosskill@users.noreply.github.com>
 pkgname=prom
-pkgver=0.4.1
+pkgver=0.4.2
 pkgrel=1
 pkgdesc='Fast, keyboard-first pixel file manager'
 arch=('x86_64' 'aarch64')
@@ -13,7 +13,7 @@ optdepends=('python: adds prom to the Omarchy menu'
 makedepends=('gcc' 'make')
 install=prom.install
 source=("$pkgname-$pkgver.tar.gz::https://github.com/otbrosskill/prom/releases/download/v$pkgver/$pkgname-$pkgver.tar.gz")
-sha256sums=('e6b16d8e3bc1ea3e357a73a8a7c8439d0c55d94098ed384f3d72454a5c89ecdf')
+sha256sums=('d1ce1a39f8751000acef437989f1f27c799b84bc797d5556349da56fb84b8949')
 
 build() {
   cd "$pkgname-$pkgver"

@@ -1,6 +1,6 @@
 pkgbase = prom
 	pkgdesc = Fast, keyboard-first pixel file manager
-	pkgver = 0.4.1
+	pkgver = 0.4.2
 	pkgrel = 1
 	url = https://github.com/otbrosskill/prom
 	install = prom.install
@@ -20,7 +20,7 @@ pkgbase = prom
 	depends = libarchive
 	optdepends = python: adds prom to the Omarchy menu
 	optdepends = omarchy: menu and theme integration
-	source = prom-0.4.1.tar.gz::https://github.com/otbrosskill/prom/releases/download/v0.4.1/prom-0.4.1.tar.gz
-	sha256sums = e6b16d8e3bc1ea3e357a73a8a7c8439d0c55d94098ed384f3d72454a5c89ecdf
+	source = prom-0.4.2.tar.gz::https://github.com/otbrosskill/prom/releases/download/v0.4.2/prom-0.4.2.tar.gz
+	sha256sums = d1ce1a39f8751000acef437989f1f27c799b84bc797d5556349da56fb84b8949
 
 pkgname = prom
