@@ -26,7 +26,7 @@ int main(int argc, char *argv[])
     for (int i = 1; i < argc; ++i) {
         const QString argument = QString::fromLocal8Bit(argv[i]);
         if (argument == "--version" || argument == "-v") {
-            std::printf("prom 0.4.0\n");
+            std::printf("prom 0.4.1\n");
             return 0;
         }
         if (argument == "--help" || argument == "-h") {
@@ -60,7 +60,7 @@ int main(int argc, char *argv[])
 
     QGuiApplication app(argc, argv);
     app.setApplicationName("prom");
-    app.setApplicationVersion("0.4.0");
+    app.setApplicationVersion("0.4.1");
 
     // One prom owns the instance name. A second launch hands its path to the
     // running window and exits; --new-window skips this on purpose.
