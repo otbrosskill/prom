@@ -1,0 +1,6 @@
+#!/bin/bash
+
+# omarchy:summary=Launch Files
+# omarchy:args=[path]
+
+exec setsid uwsm-app -- prom "$@"

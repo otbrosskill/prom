@@ -1,0 +1,43 @@
+pkgname=prom
+pkgver=0.4.0
+pkgrel=1
+pkgdesc='Fast, keyboard-first pixel file manager'
+arch=('x86_64' 'aarch64')
+license=('MIT')
+depends=('qt6-base' 'qt6-declarative' 'qt6-wayland' 'xdg-utils' 'glib2'
+         'udisks2' 'util-linux' 'desktop-file-utils' 'libarchive')
+optdepends=('python: adds prom to the Omarchy menu'
+            'omarchy: menu and theme integration')
+makedepends=('gcc' 'make')
+install=prom.install
+# This PKGBUILD builds the checkout next to it, which keeps `makepkg -si`
+# working from a clone. For an AUR release, point source=() at the release
+# tarball and set sha256sums; build() below already accepts a $srcdir tree.
+source=()
+sha256sums=()
+
+build() {
+  cd "$startdir/.."
+  ./bin/build
+}
+
+check() {
+  cd "$startdir/.."
+  ./bin/test
+}
+
+package() {
+  cd "$startdir/.."
+  install -Dm755 build/prom "$pkgdir/usr/bin/prom"
+  install -Dm755 bin/register "$pkgdir/usr/bin/prom-register"
+  install -Dm755 "$startdir/omarchy-launch-prom" "$pkgdir/usr/bin/omarchy-launch-prom"
+  install -Dm755 "$startdir/omarchy-launch-prom-cwd" "$pkgdir/usr/bin/omarchy-launch-prom-cwd"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 "$startdir/prom.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/prom.svg"
+  for size in 16 24 32 48 64 128 256 512; do
+    install -Dm644 "$startdir/../src/icons/prom-$size.png" \
+      "$pkgdir/usr/share/icons/hicolor/${size}x${size}/apps/prom.png"
+  done
+  install -Dm644 "$startdir/prom.desktop" "$pkgdir/usr/share/applications/prom.desktop"
+  install -Dm644 "$startdir/prom.1" "$pkgdir/usr/share/man/man1/prom.1"
+}

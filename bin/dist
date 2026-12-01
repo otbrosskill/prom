@@ -1,0 +1,62 @@
+#!/bin/sh
+set -eu
+
+# Build a portable source tarball and a single-file installer for other PCs.
+# The installer embeds the tarball, so it needs no network and no checkout.
+
+ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
+VERSION="$(sed -n 's/^pkgver=//p' "$ROOT/pkgbuild/PKGBUILD" | head -1)"
+NAME="prom-$VERSION"
+DIST="$ROOT/dist"
+
+if [ -z "$VERSION" ]; then
+    echo "Could not read pkgver from pkgbuild/PKGBUILD" >&2
+    exit 1
+fi
+
+rm -rf "$DIST/$NAME" "$DIST/$NAME.tar.gz" "$DIST/$NAME-installer.sh"
+mkdir -p "$DIST/$NAME"
+
+for item in bin src tests pkgbuild prom.pro README.md CHANGELOG.md LICENSE \
+            screenshot.png screenshot-tiles.png install.sh; do
+    cp -a "$ROOT/$item" "$DIST/$NAME/"
+done
+
+# Keep the release tree to sources only.
+rm -rf "$DIST/$NAME/pkgbuild/pkg" "$DIST/$NAME/pkgbuild/src"
+rm -f "$DIST/$NAME"/pkgbuild/*.pkg.tar.*
+
+tar -C "$DIST" -czf "$DIST/$NAME.tar.gz" "$NAME"
+rm -rf "$DIST/$NAME"
+
+INSTALLER="$DIST/$NAME-installer.sh"
+cat > "$INSTALLER" <<EOF
+#!/bin/sh
+set -eu
+
+# prom $VERSION installer. Run it as your desktop user; it asks for sudo
+# only for the package installation. Any arguments go to install.sh.
+
+TMPDIR_PROM=\$(mktemp -d)
+trap 'rm -rf "\$TMPDIR_PROM"' EXIT INT TERM
+
+PAYLOAD_LINE=\$(awk '/^__PROM_PAYLOAD_BELOW__\$/ { print NR + 1; exit }' "\$0")
+tail -n +\$PAYLOAD_LINE "\$0" | base64 -d | tar -xz -C "\$TMPDIR_PROM"
+"\$TMPDIR_PROM/$NAME/install.sh" "\$@"
+exit 0
+
+__PROM_PAYLOAD_BELOW__
+EOF
+
+base64 -w0 "$DIST/$NAME.tar.gz" >> "$INSTALLER"
+printf '\n' >> "$INSTALLER"
+chmod +x "$INSTALLER"
+
+PACKAGE="$ROOT/pkgbuild/prom-$VERSION-1-x86_64.pkg.tar.zst"
+if [ -f "$PACKAGE" ]; then
+    cp "$PACKAGE" "$DIST/"
+    echo "Prebuilt x86_64 package: $DIST/prom-$VERSION-1-x86_64.pkg.tar.zst"
+fi
+
+echo "Source tarball:       $DIST/$NAME.tar.gz"
+echo "Single-file installer: $INSTALLER"

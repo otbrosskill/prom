@@ -1,0 +1,140 @@
+#!/bin/sh
+set -eu
+
+# Build release artifacts for the current PKGBUILD version.
+#
+# The default run leaves the files in dist/ and prints the git/gh commands.
+# --publish creates the tag and pushes it; the v* tag starts
+# .github/workflows/release.yml, which builds and publishes the release.
+# Use the printed `gh release create` command to publish without Actions.
+
+ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
+VERSION="$(sed -n 's/^pkgver=//p' "$ROOT/pkgbuild/PKGBUILD" | head -1)"
+TAG="v$VERSION"
+DIST="$ROOT/dist"
+TEST=1
+PUBLISH=0
+
+usage() {
+    echo "Usage: $0 [--no-test] [--publish]"
+    echo
+    echo "  --no-test  skip the test suite"
+    echo "  --publish  create and push the tag (GitHub Actions publishes)"
+}
+
+for argument in "$@"; do
+    case "$argument" in
+        --no-test) TEST=0 ;;
+        --publish) PUBLISH=1 ;;
+        --help|-h) usage; exit 0 ;;
+        *) usage >&2; exit 2 ;;
+    esac
+done
+
+if [ -z "$VERSION" ]; then
+    echo "Could not read pkgver from pkgbuild/PKGBUILD" >&2
+    exit 1
+fi
+
+if [ "$(id -u)" -eq 0 ]; then
+    echo "Run this as your desktop user, not root." >&2
+    exit 1
+fi
+
+if ! command -v makepkg >/dev/null 2>&1; then
+    echo "makepkg not found; install base-devel first." >&2
+    exit 1
+fi
+
+if [ "$TEST" = 1 ]; then
+    "$ROOT/bin/test"
+fi
+
+# makepkg runs build(), so there is no separate bin/build here. --nocheck keeps
+# the tests from running twice when --no-test was not given.
+(cd "$ROOT/pkgbuild" && makepkg -f --noconfirm --nocheck)
+"$ROOT/bin/dist"
+
+(
+    cd "$DIST"
+    : > SHA256SUMS
+    for file in "prom-$VERSION-installer.sh" "prom-$VERSION.tar.gz"; do
+        if [ -f "$file" ]; then
+            sha256sum "$file" >> SHA256SUMS
+        fi
+    done
+    for file in prom-"$VERSION"-*-x86_64.pkg.tar.zst; do
+        if [ -f "$file" ]; then
+            sha256sum "$file" >> SHA256SUMS
+        fi
+    done
+)
+
+NOTES="$DIST/RELEASE_NOTES.md"
+{
+    echo "# prom $VERSION"
+    echo
+    echo "Быстрый пиксельный проводник для Linux: список и плитки, клавиатура,"
+    echo "тема Omarchy, работа с дисками, корзиной и архивами."
+    echo
+    echo "## Установка"
+    echo
+    echo '```sh'
+    echo "sh prom-$VERSION-installer.sh"
+    echo '```'
+    echo
+    echo "На Arch x86_64 можно поставить готовый пакет:"
+    echo
+    echo '```sh'
+    echo "sudo pacman -U prom-$VERSION-1-x86_64.pkg.tar.zst"
+    echo "prom-register --default"
+    echo '```'
+    echo
+    echo "## Проверка"
+    echo
+    echo '```sh'
+    echo "sha256sum -c SHA256SUMS"
+    echo '```'
+    echo
+    echo "## Изменения"
+    echo
+    if [ -f "$ROOT/CHANGELOG.md" ]; then
+        # Headings carry a date: "## 0.4.0 — 2026-12-01".
+        awk -v version="$VERSION" '
+            index($0, "## " version) == 1 { inside = 1; next }
+            inside && /^## / { exit }
+            inside { print }
+        ' "$ROOT/CHANGELOG.md" | sed '/./,$!d'
+    else
+        echo "См. CHANGELOG.md."
+    fi
+} > "$NOTES"
+
+echo
+echo "Артефакты: $DIST"
+echo "Тег:       $TAG"
+echo
+echo "Дальше:"
+echo "  git add . && git commit -m 'prom $VERSION' && git push"
+echo "  bin/release --publish   # tag + push, GitHub Actions publishes"
+echo
+echo "Без GitHub Actions релиз можно опубликовать вручную:"
+echo "  git push origin $TAG"
+echo "  gh release create $TAG $DIST/* --title 'prom $VERSION' --notes-file $DIST/RELEASE_NOTES.md"
+
+if [ "$PUBLISH" = 1 ]; then
+    if ! git -C "$ROOT" rev-parse --git-dir >/dev/null 2>&1; then
+        echo "$ROOT is not a git repository." >&2
+        exit 1
+    fi
+    if ! git -C "$ROOT" remote get-url origin >/dev/null 2>&1; then
+        echo "No git remote 'origin'; add one before publishing." >&2
+        exit 1
+    fi
+    if ! git -C "$ROOT" rev-parse "$TAG" >/dev/null 2>&1; then
+        git -C "$ROOT" tag -a "$TAG" -m "prom $VERSION"
+    fi
+    git -C "$ROOT" push origin "$TAG"
+    echo
+    echo "Pushed $TAG. GitHub Actions will build and publish the release."
+fi

@@ -1,0 +1,298 @@
+#!/bin/sh
+set -eu
+
+# Register prom for the current user.
+#
+# Without arguments prom becomes an available folder handler and gets a Files
+# row in the Omarchy menu. --default also makes it the default file manager,
+# rebinds Omarchy's file-manager keys to prom and pins it to the dock.
+# --remove undoes those Omarchy changes again.
+# --no-omarchy keeps the script to plain XDG registration.
+
+PROGRAM="$(basename "$0")"
+DEFAULT=0
+REMOVE=0
+OMARCHY=1
+
+usage() {
+    echo "Usage: $PROGRAM [--default] [--remove] [--no-omarchy]"
+    echo
+    echo "  --default     make prom the default file manager and integrate it with Omarchy"
+    echo "  --remove      remove prom from the Omarchy menu, keybindings and dock"
+    echo "  --no-omarchy  only register prom as a folder and file:// handler"
+}
+
+for argument in "$@"; do
+    case "$argument" in
+        --default) DEFAULT=1 ;;
+        --remove|--uninstall) REMOVE=1 ;;
+        --no-omarchy) OMARCHY=0 ;;
+        --help|-h) usage; exit 0 ;;
+        *) usage >&2; exit 2 ;;
+    esac
+done
+
+if [ "$REMOVE" = 1 ] && [ "$DEFAULT" = 1 ]; then
+    echo "$PROGRAM: --default and --remove cannot be used together." >&2
+    exit 2
+fi
+
+if [ "$(id -u)" -eq 0 ]; then
+    echo "$PROGRAM: run this as your desktop user, not root." >&2
+    exit 1
+fi
+
+if [ "$REMOVE" != 1 ]; then
+    if ! command -v xdg-mime >/dev/null 2>&1; then
+        echo "xdg-mime not found; install xdg-utils first." >&2
+        exit 1
+    fi
+
+    if command -v update-desktop-database >/dev/null 2>&1; then
+        update-desktop-database "$HOME/.local/share/applications" 2>/dev/null || true
+        update-desktop-database /usr/share/applications 2>/dev/null || true
+    fi
+
+    # xdg-mime writes into $XDG_CONFIG_HOME and does not create the directory.
+    mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}"
+
+    if [ "$DEFAULT" = 1 ]; then
+        xdg-mime default prom.desktop inode/directory
+        xdg-mime default prom.desktop x-scheme-handler/file
+        echo "prom is now the default file manager for folders and file:// links."
+    else
+        echo "prom is registered as a folder and file:// handler."
+    fi
+fi
+
+[ "$OMARCHY" = 1 ] || exit 0
+
+OMARCHY_PATH="${OMARCHY_PATH:-/usr/share/omarchy}"
+if [ ! -d "$OMARCHY_PATH" ] || ! command -v omarchy >/dev/null 2>&1; then
+    echo "Omarchy not found; skipped the Omarchy integration."
+    exit 0
+fi
+
+MENU="$HOME/.config/omarchy/extensions/omarchy-menu.jsonc"
+BINDINGS="$HOME/.config/hypr/bindings.lua"
+SHELL_CONFIG="$HOME/.config/omarchy/shell.json"
+MENU_CHANGED=0
+BINDINGS_CHANGED=0
+
+if [ "$REMOVE" = 1 ]; then
+    if [ -f "$MENU" ] && command -v python3 >/dev/null 2>&1; then
+        if python3 - "$MENU" <<'PY'
+import re
+import shutil
+import sys
+from pathlib import Path
+
+path = Path(sys.argv[1])
+text = path.read_text(encoding="utf-8")
+out = []
+removed = False
+for line in text.splitlines(keepends=True):
+    if not line.lstrip().startswith("//") and re.search(r'"prom"\s*:', line):
+        removed = True
+        continue
+    out.append(line)
+if not removed:
+    raise SystemExit(10)
+
+shutil.copy2(path, str(path) + ".bak.prom")
+path.write_text("".join(out), encoding="utf-8")
+PY
+        then
+            MENU_CHANGED=1
+            echo "Removed prom from the Omarchy menu."
+        else
+            echo "prom is not in the Omarchy menu."
+        fi
+    fi
+
+    if [ -f "$BINDINGS" ] && command -v python3 >/dev/null 2>&1; then
+        if python3 - "$BINDINGS" <<'PY'
+import shutil
+import sys
+from pathlib import Path
+
+path = Path(sys.argv[1])
+text = path.read_text(encoding="utf-8")
+begin = "-- >>> prom file manager"
+end = "-- <<< prom file manager"
+if begin not in text or end not in text:
+    raise SystemExit(10)
+
+pre = text[:text.index(begin)].rstrip()
+post = text[text.index(end) + len(end):].lstrip("\n")
+new = pre + "\n\n" + post if post else pre + "\n"
+if new == text:
+    raise SystemExit(10)
+
+shutil.copy2(path, str(path) + ".bak.prom")
+path.write_text(new, encoding="utf-8")
+PY
+        then
+            BINDINGS_CHANGED=1
+            echo "Removed prom's Omarchy keybindings."
+        else
+            echo "prom's Omarchy keybindings were not found."
+        fi
+    fi
+
+    if command -v omarchy-dock >/dev/null 2>&1; then
+        if omarchy-dock pinned 2>/dev/null | grep -qx prom; then
+            if [ -f "$SHELL_CONFIG" ]; then
+                cp "$SHELL_CONFIG" "$SHELL_CONFIG.bak.prom"
+            fi
+            if omarchy-dock unpin prom >/dev/null 2>&1; then
+                echo "Unpinned prom from the Omarchy dock."
+            else
+                echo "Could not unpin prom from the dock; unpin it from the dock menu."
+            fi
+        else
+            echo "prom is not pinned to the Omarchy dock."
+        fi
+    fi
+
+    if [ "$MENU_CHANGED" = 1 ]; then
+        omarchy menu refresh >/dev/null 2>&1 || true
+    fi
+    if [ "$BINDINGS_CHANGED" = 1 ] && command -v hyprctl >/dev/null 2>&1; then
+        hyprctl reload >/dev/null 2>&1 || true
+    fi
+
+    echo "The default file manager was left unchanged. Set another with:"
+    echo "  xdg-mime default <app>.desktop inode/directory"
+    exit 0
+fi
+
+if [ -f "$MENU" ]; then
+    if ! command -v python3 >/dev/null 2>&1; then
+        echo "python3 not found; skipped the Omarchy menu entry."
+    elif python3 - "$MENU" <<'PY'
+import re
+import shutil
+import sys
+from pathlib import Path
+
+path = Path(sys.argv[1])
+text = path.read_text(encoding="utf-8")
+active = [line for line in text.splitlines()
+          if line.strip() and not line.lstrip().startswith("//")]
+
+if any(re.search(r'"prom"\s*:', line) for line in active):
+    raise SystemExit(10)
+if any(re.search(r'"label"\s*:\s*"Files"', line) for line in active):
+    raise SystemExit(11)
+
+entry = ('  "prom": {"icon":"\uf07b","label":"Files",'
+         '"aliases":["files","prom"],"description":"prom file manager",'
+         '"action":"omarchy-launch-prom"}')
+close = text.rfind("}")
+if close < 0:
+    raise SystemExit(12)
+
+head = text[:close].rstrip()
+if head.endswith("{") or head.endswith(","):
+    addition = "\n" + entry + "\n"
+else:
+    addition = ",\n" + entry + "\n"
+
+shutil.copy2(path, str(path) + ".bak.prom")
+path.write_text(head + addition + text[close:], encoding="utf-8")
+PY
+    then
+        MENU_CHANGED=1
+        echo "Added prom to the Omarchy menu."
+    else
+        status=$?
+        case "$status" in
+            10) echo "prom is already in the Omarchy menu." ;;
+            11) echo "An Omarchy menu row named Files already exists; left it untouched." ;;
+            *) echo "Could not update the Omarchy menu; left it untouched." ;;
+        esac
+    fi
+else
+    echo "Omarchy menu extension not found; skipped the menu entry."
+fi
+
+if [ "$DEFAULT" != 1 ]; then
+    echo "Skipped Omarchy keybindings; use --default to bind them."
+elif [ -f "$BINDINGS" ]; then
+    if ! command -v python3 >/dev/null 2>&1; then
+        echo "python3 not found; skipped the Omarchy keybindings."
+    elif python3 - "$BINDINGS" <<'PY'
+import shutil
+import sys
+from pathlib import Path
+
+path = Path(sys.argv[1])
+text = path.read_text(encoding="utf-8")
+begin = "-- >>> prom file manager"
+end = "-- <<< prom file manager"
+block = "\n".join([
+    begin,
+    "-- Installed by prom-register --default. Remove this block to restore",
+    "-- Omarchy's own file manager bindings.",
+    'o.rebind("SUPER + SHIFT + F", "File manager", { omarchy = "prom" })',
+    'o.rebind("SUPER + ALT + SHIFT + F", "File manager (cwd)", { omarchy = "prom-cwd" })',
+    end,
+])
+
+if begin in text and end in text:
+    new = text[:text.index(begin)] + block + text[text.index(end) + len(end):]
+    if new == text:
+        raise SystemExit(10)
+elif begin in text:
+    new = text[:text.index(begin)].rstrip() + "\n\n" + block + "\n"
+elif end in text:
+    raise SystemExit(12)
+else:
+    active = [line for line in text.splitlines()
+              if line.strip() and not line.lstrip().startswith("--")]
+    if any("SUPER + SHIFT + F" in line or "SUPER + ALT + SHIFT + F" in line
+           for line in active):
+        raise SystemExit(11)
+    new = text.rstrip() + "\n\n" + block + "\n"
+
+shutil.copy2(path, str(path) + ".bak.prom")
+path.write_text(new, encoding="utf-8")
+PY
+    then
+        BINDINGS_CHANGED=1
+        echo "Bound SUPER+SHIFT+F and SUPER+ALT+SHIFT+F to prom."
+    else
+        status=$?
+        case "$status" in
+            10) echo "Omarchy keybindings already point at prom." ;;
+            11) echo "A custom file-manager keybinding exists; left it untouched." ;;
+            *) echo "Could not update the Omarchy keybindings; left them untouched." ;;
+        esac
+    fi
+else
+    echo "Hyprland bindings file not found; skipped the keybindings."
+fi
+
+if [ "$DEFAULT" = 1 ] && command -v omarchy-dock >/dev/null 2>&1; then
+    if omarchy-dock pinned 2>/dev/null | grep -qx prom; then
+        echo "prom is already pinned to the Omarchy dock."
+    else
+        if [ -f "$SHELL_CONFIG" ]; then
+            cp "$SHELL_CONFIG" "$SHELL_CONFIG.bak.prom"
+        fi
+        if omarchy-dock pin prom >/dev/null 2>&1; then
+            echo "Pinned prom to the Omarchy dock."
+        else
+            echo "Could not pin prom to the dock; pin it from the app grid."
+        fi
+    fi
+fi
+
+if [ "$MENU_CHANGED" = 1 ] && command -v omarchy >/dev/null 2>&1; then
+    omarchy menu refresh >/dev/null 2>&1 || true
+fi
+
+if [ "$BINDINGS_CHANGED" = 1 ] && command -v hyprctl >/dev/null 2>&1; then
+    hyprctl reload >/dev/null 2>&1 || true
+fi

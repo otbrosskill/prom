@@ -1,0 +1,70 @@
+.TH PROM 1 "2026-12-01" "prom 0.4.0" "User Commands"
+.SH NAME
+prom \- fast, keyboard-first pixel file manager
+.SH SYNOPSIS
+.B prom
+.RB [ \-h | \-\-help ]
+.RB [ \-v | \-\-version ]
+.RB [ \-\-new-window ]
+.RB [ \-\-select ]
+.RI [ path ... ]
+.SH DESCRIPTION
+.B prom
+is a small file manager for Linux built with Qt Quick. It shows a folder as a
+keyboard-friendly list or as tiles, keeps a history of visited folders, and
+follows the Omarchy desktop theme and language.
+.PP
+With no
+.I path
+prom starts in the home folder. A folder opens as it is; a file opens its
+parent folder and selects the file. Several files open their common folder with
+all of them selected.
+.SH OPTIONS
+.TP
+.B \-\-select
+Select the given path after opening its folder.
+.TP
+.B \-\-new-window
+Always start a separate window instead of forwarding the path to a running
+prom instance.
+.TP
+.B \-v, \-\-version
+Print the version and exit.
+.TP
+.B \-h, \-\-help
+Print a short help text and exit.
+.SH REGISTERING
+.B prom-register \-\-default
+makes prom the handler for folders and
+.IR file://
+links. On Omarchy it also adds a Files row to the menu, binds
+.B SUPER+SHIFT+F
+and
+.B SUPER+ALT+SHIFT+F
+to prom, and pins prom to the dock. Use
+.B \-\-no-omarchy
+to keep the script to plain XDG registration.
+.PP
+.B prom-register \-\-remove
+undoes the Omarchy menu row, keybindings and dock pin without changing the
+default folder handler.
+.SH FILES
+.TP
+.I ~/.config/prom/prom.ini
+Window, view and sidebar settings.
+.TP
+.I ~/.config/mimeapps.list
+Default application associations, written by "Always open with this
+application" and by
+.BR prom-register .
+.SH ENVIRONMENT
+.TP
+.B PROM_SETTINGS_DIR
+Use this folder instead of the normal settings location.
+.TP
+.B PROM_TRASH_DIR
+Use this trash folder instead of the freedesktop trash.
+.SH SEE ALSO
+.BR xdg-mime (1),
+.BR udisksctl (1),
+.BR bsdtar (1)

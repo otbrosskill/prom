@@ -1,0 +1,5 @@
+#!/bin/bash
+
+# omarchy:summary=Launch Files in the active terminal's current directory
+
+exec setsid uwsm-app -- prom "$(omarchy-cmd-terminal-cwd)"

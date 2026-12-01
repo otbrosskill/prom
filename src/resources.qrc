@@ -1,0 +1,30 @@
+<RCC>
+    <qresource prefix="/">
+        <file alias="Main.qml">Main.qml</file>
+        <file alias="FileList.qml">FileList.qml</file>
+        <file alias="Sidebar.qml">Sidebar.qml</file>
+        <file alias="InfoPanel.qml">InfoPanel.qml</file>
+        <file alias="HelpOverlay.qml">HelpOverlay.qml</file>
+        <file alias="InputDialog.qml">InputDialog.qml</file>
+        <file alias="ConfirmDialog.qml">ConfirmDialog.qml</file>
+        <file alias="OpenWithDialog.qml">OpenWithDialog.qml</file>
+        <file alias="PropertiesDialog.qml">PropertiesDialog.qml</file>
+        <file alias="FileGlyph.qml">FileGlyph.qml</file>
+        <file alias="PixelPatterns.js">PixelPatterns.js</file>
+        <file alias="drop.js">drop.js</file>
+        <file alias="ActionButton.qml">ActionButton.qml</file>
+        <file alias="OrePlate.qml">OrePlate.qml</file>
+        <file alias="OreCube.qml">OreCube.qml</file>
+        <file alias="OreFrame.qml">OreFrame.qml</file>
+        <file alias="icons/prom-16.png">icons/prom-16.png</file>
+        <file alias="icons/prom-24.png">icons/prom-24.png</file>
+        <file alias="icons/prom-32.png">icons/prom-32.png</file>
+        <file alias="icons/prom-48.png">icons/prom-48.png</file>
+        <file alias="icons/prom-64.png">icons/prom-64.png</file>
+        <file alias="icons/prom-128.png">icons/prom-128.png</file>
+        <file alias="icons/prom-256.png">icons/prom-256.png</file>
+        <file alias="icons/prom-512.png">icons/prom-512.png</file>
+        <file alias="i18n/en.json">i18n/en.json</file>
+        <file alias="i18n/ru.json">i18n/ru.json</file>
+    </qresource>
+</RCC>

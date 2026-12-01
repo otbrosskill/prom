@@ -1,0 +1,17 @@
+[Desktop Entry]
+Type=Application
+Name=prom
+GenericName=File Manager
+Comment=Fast, keyboard-first pixel file manager
+Name[ru]=prom
+GenericName[ru]=Проводник
+Comment[ru]=Быстрый пиксельный проводник с управлением с клавиатуры
+TryExec=prom
+Exec=prom %U
+Icon=prom
+Terminal=false
+Categories=Utility;FileManager;FileTools;
+MimeType=inode/directory;x-scheme-handler/file;
+Keywords=files;folders;file manager;explorer;проводник;файлы;папки;
+StartupNotify=true
+StartupWMClass=prom

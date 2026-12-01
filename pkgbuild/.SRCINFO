@@ -1,0 +1,23 @@
+pkgbase = prom
+	pkgdesc = Fast, keyboard-first pixel file manager
+	pkgver = 0.4.0
+	pkgrel = 1
+	install = prom.install
+	arch = x86_64
+	arch = aarch64
+	license = MIT
+	makedepends = gcc
+	makedepends = make
+	depends = qt6-base
+	depends = qt6-declarative
+	depends = qt6-wayland
+	depends = xdg-utils
+	depends = glib2
+	depends = udisks2
+	depends = util-linux
+	depends = desktop-file-utils
+	depends = libarchive
+	optdepends = python: adds prom to the Omarchy menu
+	optdepends = omarchy: menu and theme integration
+
+pkgname = prom

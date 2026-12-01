@@ -1,0 +1,7 @@
+/build/
+/tests/build/
+/dist/
+/pkgbuild/pkg/
+/pkgbuild/src/
+*.pkg.tar.*
+/prom-ore-ui-fixed/
