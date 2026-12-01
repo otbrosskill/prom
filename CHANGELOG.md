@@ -22,8 +22,9 @@
 - Добавлена публикация релизов через GitHub Actions по тегу `v*`.
 - Пакет для AUR (`aur/`, `bin/aur`) собран и проверен; публикация — после
   открытия регистрации в AUR.
-- Свой pacman-репозиторий на GitHub Releases: `sudo pacman -S prom` после
-  добавления `[prom]` в `pacman.conf`.
+- Свой pacman-репозиторий на GitHub Releases и установщик
+  `prom-repo-install.sh`: одна sudo-команда сама настраивает `[prom]` и ставит
+  пакет; `--remove` убирает репозиторий.
 
 ### Прочее
 

@@ -17,7 +17,7 @@ fi
 rm -rf "$DIST/$NAME" "$DIST/$NAME.tar.gz" "$DIST/$NAME-installer.sh"
 mkdir -p "$DIST/$NAME"
 
-for item in bin src tests pkgbuild prom.pro README.md CHANGELOG.md LICENSE \
+for item in bin src tests scripts pkgbuild prom.pro README.md CHANGELOG.md LICENSE \
             screenshot.png screenshot-tiles.png install.sh; do
     cp -a "$ROOT/$item" "$DIST/$NAME/"
 done
@@ -52,6 +52,11 @@ EOF
 base64 -w0 "$DIST/$NAME.tar.gz" >> "$INSTALLER"
 printf '\n' >> "$INSTALLER"
 chmod +x "$INSTALLER"
+
+REPO_INSTALLER="$DIST/prom-repo-install.sh"
+cp "$ROOT/scripts/install-pacman.sh" "$REPO_INSTALLER"
+chmod +x "$REPO_INSTALLER"
+echo "Pacman repository installer: $REPO_INSTALLER"
 
 PACKAGE="$ROOT/pkgbuild/prom-$VERSION-1-x86_64.pkg.tar.zst"
 if [ -f "$PACKAGE" ]; then

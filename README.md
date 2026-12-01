@@ -185,7 +185,21 @@ prom-register --default
 ### Свой pacman-репозиторий
 
 Пока AUR закрыт, prom можно ставить как обычный пакет из репозитория на GitHub
-Releases. Добавьте в `/etc/pacman.conf`:
+Releases. Одна команда сама добавляет репозиторий, обновляет базы и ставит prom:
+
+```sh
+curl -fsSL https://github.com/otbrosskill/prom/releases/latest/download/prom-repo-install.sh | sudo sh
+```
+
+Скрипт один раз добавляет блок `[prom]` в `/etc/pacman.conf`, сохраняет
+резервную копию `pacman.conf.bak.prom` и выполняет
+`pacman -Syu --needed prom`. Убрать репозиторий, оставив prom установленным:
+
+```sh
+curl -fsSL https://github.com/otbrosskill/prom/releases/latest/download/prom-repo-install.sh | sudo sh -s -- --remove
+```
+
+Можно и вручную — добавить в `/etc/pacman.conf`:
 
 ```ini
 [prom]
@@ -193,11 +207,7 @@ SigLevel = Optional TrustAll
 Server = https://github.com/otbrosskill/prom/releases/latest/download
 ```
 
-Затем обновите базы и поставьте prom:
-
-```sh
-sudo pacman -Syu prom
-```
+и выполнить `sudo pacman -Syu prom`.
 
 `TrustAll` нужен потому, что репозиторий не подписан: ставьте его только если
 доверяете этому репозиторию. `bin/repo` обновляет базу пакетов в релизе, а

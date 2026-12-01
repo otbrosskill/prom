@@ -58,7 +58,8 @@ fi
 (
     cd "$DIST"
     : > SHA256SUMS
-    for file in "prom-$VERSION-installer.sh" "prom-$VERSION.tar.gz"; do
+    for file in "prom-$VERSION-installer.sh" "prom-repo-install.sh" \
+                "prom-$VERSION.tar.gz"; do
         if [ -f "$file" ]; then
             sha256sum "$file" >> SHA256SUMS
         fi
