@@ -1,0 +1,26 @@
+pkgbase = prom
+	pkgdesc = Fast, keyboard-first pixel file manager
+	pkgver = 0.4.0
+	pkgrel = 1
+	url = https://github.com/otbrosskill/prom
+	install = prom.install
+	arch = x86_64
+	arch = aarch64
+	license = MIT
+	makedepends = gcc
+	makedepends = make
+	depends = qt6-base
+	depends = qt6-declarative
+	depends = qt6-wayland
+	depends = xdg-utils
+	depends = glib2
+	depends = udisks2
+	depends = util-linux
+	depends = desktop-file-utils
+	depends = libarchive
+	optdepends = python: adds prom to the Omarchy menu
+	optdepends = omarchy: menu and theme integration
+	source = prom-0.4.0.tar.gz::https://github.com/otbrosskill/prom/releases/download/v0.4.0/prom-0.4.0.tar.gz
+	sha256sums = 3a9a45c1624454b6619ab7f950d10a3aa4082b4b1a151c880bd72a25915539f1
+
+pkgname = prom

@@ -1,0 +1,42 @@
+# Maintainer: otbrosskill <194761124+otbrosskill@users.noreply.github.com>
+pkgname=prom
+pkgver=0.4.0
+pkgrel=1
+pkgdesc='Fast, keyboard-first pixel file manager'
+arch=('x86_64' 'aarch64')
+url='https://github.com/otbrosskill/prom'
+license=('MIT')
+depends=('qt6-base' 'qt6-declarative' 'qt6-wayland' 'xdg-utils' 'glib2'
+         'udisks2' 'util-linux' 'desktop-file-utils' 'libarchive')
+optdepends=('python: adds prom to the Omarchy menu'
+            'omarchy: menu and theme integration')
+makedepends=('gcc' 'make')
+install=prom.install
+source=("$pkgname-$pkgver.tar.gz::https://github.com/otbrosskill/prom/releases/download/v$pkgver/$pkgname-$pkgver.tar.gz")
+sha256sums=('3a9a45c1624454b6619ab7f950d10a3aa4082b4b1a151c880bd72a25915539f1')
+
+build() {
+  cd "$pkgname-$pkgver"
+  ./bin/build
+}
+
+check() {
+  cd "$pkgname-$pkgver"
+  ./bin/test
+}
+
+package() {
+  cd "$pkgname-$pkgver"
+  install -Dm755 build/prom "$pkgdir/usr/bin/prom"
+  install -Dm755 bin/register "$pkgdir/usr/bin/prom-register"
+  install -Dm755 pkgbuild/omarchy-launch-prom "$pkgdir/usr/bin/omarchy-launch-prom"
+  install -Dm755 pkgbuild/omarchy-launch-prom-cwd "$pkgdir/usr/bin/omarchy-launch-prom-cwd"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 pkgbuild/prom.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/prom.svg"
+  for size in 16 24 32 48 64 128 256 512; do
+    install -Dm644 "src/icons/prom-$size.png" \
+      "$pkgdir/usr/share/icons/hicolor/${size}x${size}/apps/prom.png"
+  done
+  install -Dm644 pkgbuild/prom.desktop "$pkgdir/usr/share/applications/prom.desktop"
+  install -Dm644 pkgbuild/prom.1 "$pkgdir/usr/share/man/man1/prom.1"
+}

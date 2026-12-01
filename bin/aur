@@ -1,0 +1,91 @@
+#!/bin/sh
+set -eu
+
+# Prepare the AUR package from the published GitHub release.
+#
+# The default run updates aur/PKGBUILD to the version in pkgbuild/PKGBUILD,
+# takes the checksum of the release tarball and regenerates aur/.SRCINFO.
+# --publish copies those files into the AUR git repository and pushes them.
+
+ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
+VERSION="$(sed -n 's/^pkgver=//p' "$ROOT/pkgbuild/PKGBUILD" | head -1)"
+AUR_DIR="$ROOT/aur"
+URL="https://github.com/otbrosskill/prom/releases/download/v$VERSION/prom-$VERSION.tar.gz"
+KEY="${AUR_SSH_KEY:-$HOME/.ssh/aur_ed25519}"
+PUBLISH=0
+WORK=""
+cleanup() { [ -n "$WORK" ] && rm -rf "$WORK"; }
+trap cleanup EXIT INT TERM
+
+usage() {
+    echo "Usage: $0 [--publish]"
+    echo
+    echo "  --publish  push aur/ to ssh://aur@aur.archlinux.org/prom.git"
+    echo
+    echo "Set AUR_SSH_KEY to use another SSH key (default: ~/.ssh/aur_ed25519)."
+}
+
+for argument in "$@"; do
+    case "$argument" in
+        --publish) PUBLISH=1 ;;
+        --help|-h) usage; exit 0 ;;
+        *) usage >&2; exit 2 ;;
+    esac
+done
+
+if [ -z "$VERSION" ]; then
+    echo "Could not read pkgver from pkgbuild/PKGBUILD" >&2
+    exit 1
+fi
+if [ ! -f "$AUR_DIR/PKGBUILD" ]; then
+    echo "Missing $AUR_DIR/PKGBUILD" >&2
+    exit 1
+fi
+
+WORK="$(mktemp -d)"
+
+echo "Downloading $URL"
+if ! curl -fsSL "$URL" -o "$WORK/prom-$VERSION.tar.gz"; then
+    echo "Release asset not found. Push the tag and wait for GitHub Actions." >&2
+    exit 1
+fi
+
+SUM="$(sha256sum "$WORK/prom-$VERSION.tar.gz" | awk '{print $1}')"
+sed -i "s/^pkgver=.*/pkgver=$VERSION/" "$AUR_DIR/PKGBUILD"
+sed -i "s/^sha256sums=.*/sha256sums=('$SUM')/" "$AUR_DIR/PKGBUILD"
+
+(
+    cd "$AUR_DIR"
+    makepkg --printsrcinfo > .SRCINFO
+)
+
+echo "AUR files updated: prom $VERSION"
+echo "  sha256: $SUM"
+
+if [ "$PUBLISH" = 1 ]; then
+    if [ ! -f "$KEY" ]; then
+        echo "SSH key not found: $KEY" >&2
+        echo "Create one with: ssh-keygen -t ed25519 -f $KEY -N ''" >&2
+        echo "Then add $KEY.pub to https://aur.archlinux.org/account/" >&2
+        exit 1
+    fi
+
+    export GIT_SSH_COMMAND="ssh -i $KEY -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+    git clone --quiet "ssh://aur@aur.archlinux.org/prom.git" "$WORK/prom"
+    cp "$AUR_DIR/PKGBUILD" "$AUR_DIR/prom.install" "$AUR_DIR/.SRCINFO" "$WORK/prom/"
+
+    (
+        cd "$WORK/prom"
+        git checkout -B master
+        git config user.name otbrosskill
+        git config user.email 194761124+otbrosskill@users.noreply.github.com
+        git add PKGBUILD prom.install .SRCINFO
+        if git diff --cached --quiet; then
+            echo "AUR is already up to date."
+        else
+            git commit -m "prom $VERSION"
+            git push origin master
+            echo "Published: https://aur.archlinux.org/packages/prom"
+        fi
+    )
+fi
