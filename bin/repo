@@ -1,0 +1,58 @@
+#!/bin/sh
+set -eu
+
+# Build the pacman database for the current release and upload it next to the
+# package in GitHub Releases. Pacman can then use:
+#
+#   [prom]
+#   SigLevel = Optional TrustAll
+#   Server = https://github.com/otbrosskill/prom/releases/latest/download
+#
+# The database and the package are fetched from the same release, so every
+# version stays installable by tag and the latest release serves `latest`.
+
+ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
+VERSION="$(sed -n 's/^pkgver=//p' "$ROOT/pkgbuild/PKGBUILD" | head -1)"
+TAG="v$VERSION"
+REPO="otbrosskill/prom"
+PKGNAME="prom-$VERSION-1-x86_64.pkg.tar.zst"
+WORK="$(mktemp -d)"
+trap 'rm -rf "$WORK"' EXIT INT TERM
+
+if [ -z "$VERSION" ]; then
+    echo "Could not read pkgver from pkgbuild/PKGBUILD" >&2
+    exit 1
+fi
+if ! command -v repo-add >/dev/null 2>&1; then
+    echo "repo-add not found; install pacman." >&2
+    exit 1
+fi
+if ! command -v gh >/dev/null 2>&1; then
+    echo "gh not found; install GitHub CLI." >&2
+    exit 1
+fi
+
+echo "Downloading $PKGNAME from $TAG"
+gh release download "$TAG" --repo "$REPO" --pattern "$PKGNAME" --dir "$WORK" --clobber
+
+(
+    cd "$WORK"
+    repo-add prom.db.tar.gz "$PKGNAME"
+    # GitHub does not keep symlinks, so upload both names as real files.
+    # Copy through a temporary name because repo-add links prom.db to the
+    # database archive.
+    cp prom.db.tar.gz prom.db.upload
+    mv -f prom.db.upload prom.db
+    cp prom.files.tar.gz prom.files.upload
+    mv -f prom.files.upload prom.files
+)
+
+echo "Uploading repository database for prom $VERSION"
+gh release upload "$TAG" \
+    "$WORK/prom.db" "$WORK/prom.db.tar.gz" \
+    "$WORK/prom.files" "$WORK/prom.files.tar.gz" \
+    "$WORK/$PKGNAME" \
+    --repo "$REPO" --clobber
+
+echo "Repository: https://github.com/$REPO/releases/latest/download"
+echo "Database:   https://github.com/$REPO/releases/latest/download/prom.db"

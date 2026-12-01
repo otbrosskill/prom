@@ -182,6 +182,27 @@ prom-register --default
 файлы для AUR. `bin/aur` обновляет версию и `sha256sums` по релизу на GitHub,
 `bin/aur --publish` отправляет их в AUR.
 
+### Свой pacman-репозиторий
+
+Пока AUR закрыт, prom можно ставить как обычный пакет из репозитория на GitHub
+Releases. Добавьте в `/etc/pacman.conf`:
+
+```ini
+[prom]
+SigLevel = Optional TrustAll
+Server = https://github.com/otbrosskill/prom/releases/latest/download
+```
+
+Затем обновите базы и поставьте prom:
+
+```sh
+sudo pacman -Syu prom
+```
+
+`TrustAll` нужен потому, что репозиторий не подписан: ставьте его только если
+доверяете этому репозиторию. `bin/repo` обновляет базу пакетов в релизе, а
+GitHub Actions делает это автоматически при каждом новом теге.
+
 ## Установка на другом ПК
 
 Соберите переносимый архив и однострочный установщик:
